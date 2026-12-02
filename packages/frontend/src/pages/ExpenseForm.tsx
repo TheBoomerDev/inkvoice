@@ -70,6 +70,9 @@ export default function ExpenseForm({ onSave }: Props) {
     customer_id: "",
     is_billable: 0,
     notes: "",
+    // How the supplier invoiced VAT; decides the 303 boxes this expense feeds.
+    vat_regime: "nacional",
+    vendor_tax_id: "",
   });
 
   const { validateAll, onBlur, onChange, getError } = useFormValidation({
@@ -101,6 +104,8 @@ export default function ExpenseForm({ onSave }: Props) {
           customer_id: d.customer_id || "",
           is_billable: d.is_billable ?? 0,
           notes: d.notes || "",
+          vat_regime: d.vat_regime || "nacional",
+          vendor_tax_id: d.vendor_tax_id || "",
         });
       });
     }
@@ -304,6 +309,28 @@ export default function ExpenseForm({ onSave }: Props) {
               </FormField>
               <FormField label={t("invoices.currency")}>
                 <CurrencyCombobox value={form.currency} onChange={handleCurrencyChange} />
+              </FormField>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={t("expenses.vat_regime")}>
+                <select
+                  value={form.vat_regime}
+                  onChange={(e) => setField("vat_regime", e.target.value)}
+                  className="form-select"
+                >
+                  <option value="nacional">{t("expenses.vat_regime_nacional")}</option>
+                  <option value="intracom">{t("expenses.vat_regime_intracom")}</option>
+                  <option value="isp_extracom">{t("expenses.vat_regime_isp_extracom")}</option>
+                  <option value="importacion">{t("expenses.vat_regime_importacion")}</option>
+                </select>
+              </FormField>
+              <FormField label={t("expenses.vendor_tax_id")}>
+                <Input
+                  value={form.vendor_tax_id}
+                  onChange={(e) => setField("vendor_tax_id", e.target.value.toUpperCase())}
+                  placeholder={t("expenses.vendor_tax_id_placeholder")}
+                />
               </FormField>
             </div>
 

@@ -260,6 +260,12 @@ export interface QuarterRow {
   purchases_taxable: number;
   /** IVA soportado. */
   input_vat: number;
+  /** Base de servicios con inversión del sujeto pasivo (EU + fuera de la UE). */
+  isp_taxable: number;
+  /** IVA autorrepercutido por ISP: suma al devengado y al deducible (efecto neto 0). */
+  isp_vat: number;
+  /** IVA de importaciones de bienes (DUA), deducible en 32/33. */
+  import_vat: number;
   /** output_vat - input_vat; positive = a ingresar, negative = a compensar. */
   result: number;
   rates: TaxRateRow[];
@@ -318,6 +324,12 @@ export interface EsTaxReport {
     output_vat: number;
     purchases_taxable: number;
     input_vat: number;
+    /** Base of services under reverse charge (EU + non-EU) for the whole year. */
+    isp_taxable: number;
+    /** Self-assessed VAT on those services: appears on both sides of the 303. */
+    isp_vat: number;
+    /** Deductible VAT on imported goods (customs declaration). */
+    import_vat: number;
     result: number;
     draft_invoices: number;
   };
@@ -356,6 +368,8 @@ interface ExpenseRow {
   expense_date: string;
   taxable: number;
   tax: number;
+  /** nacional | intracom | isp_extracom | importacion (see types/expense.ts) */
+  vat_regime: string | null;
 }
 
 interface RateRow {
@@ -424,7 +438,8 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
     .query(
       `SELECT expense_date,
               amount * COALESCE(exchange_rate, 1) AS taxable,
-              tax_amount * COALESCE(exchange_rate, 1) AS tax
+              tax_amount * COALESCE(exchange_rate, 1) AS tax,
+              COALESCE(vat_regime, 'nacional') AS vat_regime
          FROM expenses
         WHERE expense_date >= ? AND expense_date <= ?`,
     )
@@ -475,11 +490,31 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
     let purchasesTaxable = 0;
     let inputVat = 0;
     let expensesCount = 0;
+    let ispTaxable = 0;
+    let ispVat = 0;
+    let importVat = 0;
     for (const exp of expenses) {
       if (quarterOf(exp.expense_date) !== q) continue;
       purchasesTaxable += exp.taxable;
-      inputVat += exp.tax;
+      const regime = exp.vat_regime ?? "nacional";
+      if (regime === "intracom" || regime === "isp_extracom") {
+        // Invoice without Spanish VAT: the recipient self-assesses at 21 %.
+        // The same amount is devengado (10/11 or 12/13) and deducible
+        // (36/37 or 28/29), so the result is unchanged but the boxes add up.
+        ispTaxable += exp.taxable;
+        ispVat += round2((exp.taxable * 21) / 100);
+      } else if (regime === "importacion") {
+        // Import VAT comes from the customs declaration; fall back to the tax
+        // the expense itself carries.
+        importVat += exp.tax || round2((exp.taxable * 21) / 100);
+      } else {
+        inputVat += exp.tax;
+      }
       expensesCount++;
+    }
+    if (ispVat || importVat) {
+      outputVat += ispVat + importVat;
+      inputVat += ispVat + importVat;
     }
 
     const draftCount = drafts
@@ -506,6 +541,9 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       output_vat: round2(outputVat),
       purchases_taxable: round2(purchasesTaxable),
       input_vat: round2(inputVat),
+      isp_taxable: round2(ispTaxable),
+      isp_vat: round2(ispVat),
+      import_vat: round2(importVat),
       result: round2(outputVat - inputVat),
       rates: [...rates.values()]
         .map((r) => ({ rate: r.rate, taxable: round2(r.taxable), tax: round2(r.tax) }))
@@ -552,9 +590,21 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       output_vat: acc.output_vat + q.output_vat,
       purchases_taxable: acc.purchases_taxable + q.purchases_taxable,
       input_vat: acc.input_vat + q.input_vat,
+      isp_taxable: acc.isp_taxable + q.isp_taxable,
+      isp_vat: acc.isp_vat + q.isp_vat,
+      import_vat: acc.import_vat + q.import_vat,
       draft_invoices: acc.draft_invoices + q.draft_invoices,
     }),
-    { sales_taxable: 0, output_vat: 0, purchases_taxable: 0, input_vat: 0, draft_invoices: 0 },
+    {
+      sales_taxable: 0,
+      output_vat: 0,
+      purchases_taxable: 0,
+      input_vat: 0,
+      isp_taxable: 0,
+      isp_vat: 0,
+      import_vat: 0,
+      draft_invoices: 0,
+    },
   );
 
   const notes: string[] = [];
@@ -681,6 +731,9 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       output_vat: round2(totals.output_vat),
       purchases_taxable: round2(totals.purchases_taxable),
       input_vat: round2(totals.input_vat),
+      isp_taxable: round2(totals.isp_taxable),
+      isp_vat: round2(totals.isp_vat),
+      import_vat: round2(totals.import_vat),
       result: round2(totals.output_vat - totals.input_vat),
       draft_invoices: totals.draft_invoices,
     },

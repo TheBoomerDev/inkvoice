@@ -298,6 +298,8 @@ interface ExpenseRow {
   expense_date: string;
   vendor: string;
   category: string | null;
+  vat_regime: string | null;
+  vendor_tax_id: string | null;
   taxable: number;
   vat: number;
   total: number;
@@ -359,7 +361,9 @@ export function buildBriefing(model: string, periodValue: string): Briefing | nu
       `SELECT expense_date, vendor, category, amount * COALESCE(exchange_rate, 1) AS taxable,
               tax_amount * COALESCE(exchange_rate, 1) AS vat,
               (amount + COALESCE(tax_amount, 0)) * COALESCE(exchange_rate, 1) AS total,
-              attachment_url
+              attachment_url,
+              COALESCE(vat_regime, 'nacional') AS vat_regime,
+              vendor_tax_id
          FROM expenses
         WHERE expense_date >= ? AND expense_date <= ?
         ORDER BY expense_date ASC`,
@@ -392,6 +396,41 @@ export function buildBriefing(model: string, periodValue: string): Briefing | nu
       { label: "IVA soportado", value: money(inputVat) },
       { label: "Resultado", value: money(result) },
     );
+    // Reverse charge: the recipient self-assesses, so the same VAT shows up as
+    // devengado and deducible. Without these lines the 303 looks smaller than
+    // the libro registro.
+    const ispTaxable = periodQuarter?.isp_taxable ?? report.year_totals.isp_taxable;
+    const ispVat = periodQuarter?.isp_vat ?? report.year_totals.isp_vat;
+    const importVat = periodQuarter?.import_vat ?? report.year_totals.import_vat;
+    const intracom = expenses.filter((e) => e.vat_regime === "intracom");
+    const extracom = expenses.filter((e) => e.vat_regime === "isp_extracom");
+    const imports = expenses.filter((e) => e.vat_regime === "importacion");
+    if (ispTaxable || importVat) {
+      lines.push({
+        label: "Servicios con inversión del sujeto pasivo (base)",
+        value: money(ispTaxable),
+      });
+      lines.push({ label: "IVA autorrepercutido ISP (12/13 y deducible)", value: money(ispVat) });
+    }
+    if (intracom.length) {
+      lines.push({
+        label: "Adquisiciones intracomunitarias de servicios — modelo 349 clave «I»",
+        value: `${intracom.length} factura(s)`,
+      });
+    }
+    if (extracom.length) {
+      const total = extracom.reduce((sum, e) => sum + e.taxable, 0);
+      lines.push({
+        label: "Servicios de fuera de la UE con ISP — 12/13 + 28/29 (y 347 clave «A»)",
+        value: `${extracom.length} factura(s) · ${money(total)}`,
+      });
+    }
+    if (imports.length) {
+      lines.push({
+        label: "Importaciones de bienes — 32/33 (base según DUA)",
+        value: `${imports.length} factura(s) · IVA ${money(importVat)}`,
+      });
+    }
   }
   if (model === "130") {
     const profit = Math.max(

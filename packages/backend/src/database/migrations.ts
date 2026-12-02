@@ -1185,6 +1185,20 @@ const MIGRATIONS: Migration[] = [
       addColumnIfMissing(db, "expenses", "attachment_url", "TEXT");
     },
   },
+  {
+    version: 37,
+    name: "expense_vat_regime",
+    up: (db) => {
+      // How the supplier invoiced VAT decides which 303 boxes an expense feeds:
+      //   nacional     — Spanish invoice with IVA (deducible 28/29)
+      //   intracom     — EU supplier, reverse charge (10/11 devengado, 36/37, 349 "I")
+      //   isp_extracom — non-EU supplier of services (12/13 devengado, 28/29, 347 "A")
+      //   importacion  — goods imported with a customs declaration (32/33)
+      // `vendor_tax_id` keeps the supplier's VAT/NIF number, required by 349/347.
+      addColumnIfMissing(db, "expenses", "vat_regime", "TEXT NOT NULL DEFAULT 'nacional'");
+      addColumnIfMissing(db, "expenses", "vendor_tax_id", "TEXT");
+    },
+  },
 ];
 
 export const LATEST_MIGRATION_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

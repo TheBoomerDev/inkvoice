@@ -188,8 +188,8 @@ export function createExpense(data: Partial<Expense>): Expense {
   db.run(
     `INSERT INTO expenses (id, vendor, category, description, expense_date, amount, tax_id,
        tax_rate, tax_amount, total, currency, exchange_rate, receipt_reference, attachment_url,
-       customer_id, is_billable, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       customer_id, is_billable, notes, vat_regime, vendor_tax_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       data.vendor || null,
@@ -208,6 +208,8 @@ export function createExpense(data: Partial<Expense>): Expense {
       data.customer_id || null,
       data.is_billable ?? 0,
       data.notes || null,
+      data.vat_regime || "nacional",
+      data.vendor_tax_id || null,
     ],
   );
 
@@ -217,11 +219,15 @@ export function createExpense(data: Partial<Expense>): Expense {
 export function updateExpense(id: string, data: Partial<Expense>): Expense | null {
   const db = getDb();
   const existing = db
-    .query("SELECT id, receipt_reference, attachment_url FROM expenses WHERE id = ?")
+    .query(
+      "SELECT id, receipt_reference, attachment_url, vat_regime, vendor_tax_id FROM expenses WHERE id = ?",
+    )
     .get(id) as {
     id: string;
     receipt_reference: string | null;
     attachment_url: string | null;
+    vat_regime: string | null;
+    vendor_tax_id: string | null;
   } | null;
   if (!existing) return null;
 
@@ -237,13 +243,21 @@ export function updateExpense(id: string, data: Partial<Expense>): Expense | nul
   const attachmentUrl =
     data.attachment_url === undefined ? existing.attachment_url : data.attachment_url || null;
 
+  // The VAT regime and the supplier's tax id follow the same contract: omitted
+  // keeps what is stored (the mobile app does not know these fields).
+  const vatRegime =
+    data.vat_regime === undefined ? (existing.vat_regime ?? "nacional") : data.vat_regime;
+  const vendorTaxId =
+    data.vendor_tax_id === undefined ? existing.vendor_tax_id : data.vendor_tax_id || null;
+
   const amount = data.amount ?? 0;
   const { tax_id, tax_rate, tax_amount, total } = deriveTotals(amount, data.tax_id || null);
 
   db.run(
     `UPDATE expenses SET vendor = ?, category = ?, description = ?, expense_date = ?, amount = ?,
        tax_id = ?, tax_rate = ?, tax_amount = ?, total = ?, currency = ?, exchange_rate = ?, receipt_reference = ?,
-       attachment_url = ?, customer_id = ?, is_billable = ?, notes = ?, updated_at = datetime('now')
+       attachment_url = ?, customer_id = ?, is_billable = ?, notes = ?, vat_regime = ?,
+       vendor_tax_id = ?, updated_at = datetime('now')
      WHERE id = ?`,
     [
       data.vendor || null,
@@ -262,6 +276,8 @@ export function updateExpense(id: string, data: Partial<Expense>): Expense | nul
       data.customer_id || null,
       data.is_billable ?? 0,
       data.notes || null,
+      vatRegime,
+      vendorTaxId,
       id,
     ],
   );

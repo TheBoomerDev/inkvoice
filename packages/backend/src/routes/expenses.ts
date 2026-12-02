@@ -228,6 +228,10 @@ const expenseSchema = z.object({
   exchange_rate: z.number().positive().optional(),
   receipt_reference: z.string().max(500).optional().or(z.literal("")),
   attachment_url: z.string().max(2000).url().optional().or(z.literal("")).or(z.null()),
+  // VAT treatment of the supplier invoice (see types/expense.ts). Omitted on
+  // update keeps the stored value, like receipt_reference.
+  vat_regime: z.enum(["nacional", "intracom", "isp_extracom", "importacion"]).optional(),
+  vendor_tax_id: z.string().max(30).optional().nullable(),
   customer_id: z.string().optional().nullable(),
   is_billable: z.number().min(0).max(1).optional(),
   notes: z.string().max(2000).optional().or(z.literal("")),
