@@ -655,6 +655,7 @@ const en = {
     vat_regime_nacional: "Spanish invoice with VAT",
     vat_regime_intracom: "EU supplier (reverse charge, 349 “I”)",
     vat_regime_isp_extracom: "Supplier outside the EU (reverse charge, 347 “A”)",
+    vat_regime_iva_extranjero: "Foreign supplier charging its own VAT (not deductible on the 303)",
     vat_regime_importacion: "Imported goods (customs, DUA)",
     vendor_tax_id: "Supplier VAT no.",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

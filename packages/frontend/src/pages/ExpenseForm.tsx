@@ -323,6 +323,7 @@ export default function ExpenseForm({ onSave }: Props) {
                   <option value="intracom">{t("expenses.vat_regime_intracom")}</option>
                   <option value="isp_extracom">{t("expenses.vat_regime_isp_extracom")}</option>
                   <option value="importacion">{t("expenses.vat_regime_importacion")}</option>
+                  <option value="iva_extranjero">{t("expenses.vat_regime_iva_extranjero")}</option>
                 </select>
               </FormField>
               <FormField label={t("expenses.vendor_tax_id")}>

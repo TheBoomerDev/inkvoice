@@ -59,6 +59,28 @@ function deriveTotals(
   };
 }
 
+/**
+ * Tax figures for a stored expense. A Spanish tax_definition covers the domestic
+ * case; a foreign invoice carries its own VAT (NL 21 %, CN 6 %) or a DUA amount
+ * that no tax_definition can express, so explicit values win when present.
+ */
+function resolveTax(
+  amount: number,
+  data: Partial<Expense>,
+): { tax_id: string | null; tax_rate: number; tax_amount: number; total: number } {
+  const derived = deriveTotals(amount, data.tax_id || null);
+  if (data.tax_rate === undefined && data.tax_amount === undefined && data.total === undefined) {
+    return derived;
+  }
+  const taxAmount = data.tax_amount ?? derived.tax_amount;
+  return {
+    tax_id: derived.tax_id,
+    tax_rate: data.tax_rate ?? derived.tax_rate,
+    tax_amount: round2(taxAmount),
+    total: data.total ?? round2(amount + taxAmount),
+  };
+}
+
 function buildFilters(params: Partial<ExpenseListParams>): {
   where: string;
   queryParams: (string | number)[];
@@ -183,7 +205,7 @@ export function createExpense(data: Partial<Expense>): Expense {
   const db = getDb();
   const id = crypto.randomBytes(16).toString("hex");
   const amount = data.amount ?? 0;
-  const { tax_id, tax_rate, tax_amount, total } = deriveTotals(amount, data.tax_id || null);
+  const { tax_id, tax_rate, tax_amount, total } = resolveTax(amount, data);
 
   db.run(
     `INSERT INTO expenses (id, vendor, category, description, expense_date, amount, tax_id,
@@ -251,7 +273,7 @@ export function updateExpense(id: string, data: Partial<Expense>): Expense | nul
     data.vendor_tax_id === undefined ? existing.vendor_tax_id : data.vendor_tax_id || null;
 
   const amount = data.amount ?? 0;
-  const { tax_id, tax_rate, tax_amount, total } = deriveTotals(amount, data.tax_id || null);
+  const { tax_id, tax_rate, tax_amount, total } = resolveTax(amount, data);
 
   db.run(
     `UPDATE expenses SET vendor = ?, category = ?, description = ?, expense_date = ?, amount = ?,

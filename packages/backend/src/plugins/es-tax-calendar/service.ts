@@ -266,6 +266,8 @@ export interface QuarterRow {
   isp_vat: number;
   /** IVA de importaciones de bienes (DUA), deducible en 32/33. */
   import_vat: number;
+  /** IVA extranjero (NL/DE/CN…) soportado como coste: nunca deducible en el 303. */
+  foreign_vat: number;
   /** output_vat - input_vat; positive = a ingresar, negative = a compensar. */
   result: number;
   rates: TaxRateRow[];
@@ -330,6 +332,8 @@ export interface EsTaxReport {
     isp_vat: number;
     /** Deductible VAT on imported goods (customs declaration). */
     import_vat: number;
+    /** Foreign VAT (NL/DE/CN…) borne as cost: never deductible on the 303. */
+    foreign_vat: number;
     result: number;
     draft_invoices: number;
   };
@@ -493,6 +497,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
     let ispTaxable = 0;
     let ispVat = 0;
     let importVat = 0;
+    let foreignVat = 0;
     for (const exp of expenses) {
       if (quarterOf(exp.expense_date) !== q) continue;
       purchasesTaxable += exp.taxable;
@@ -507,6 +512,11 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
         // Import VAT comes from the customs declaration; fall back to the tax
         // the expense itself carries.
         importVat += exp.tax || round2((exp.taxable * 21) / 100);
+      } else if (regime === "iva_extranjero") {
+        // The supplier charged its own country's VAT. It can never be deducted
+        // on a Spanish 303 (it would need a refund claim in that country), so it
+        // stays out of both the reverse-charge lines and the deductible side.
+        foreignVat += exp.tax;
       } else {
         inputVat += exp.tax;
       }
@@ -544,6 +554,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       isp_taxable: round2(ispTaxable),
       isp_vat: round2(ispVat),
       import_vat: round2(importVat),
+      foreign_vat: round2(foreignVat),
       result: round2(outputVat - inputVat),
       rates: [...rates.values()]
         .map((r) => ({ rate: r.rate, taxable: round2(r.taxable), tax: round2(r.tax) }))
@@ -593,6 +604,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       isp_taxable: acc.isp_taxable + q.isp_taxable,
       isp_vat: acc.isp_vat + q.isp_vat,
       import_vat: acc.import_vat + q.import_vat,
+      foreign_vat: acc.foreign_vat + q.foreign_vat,
       draft_invoices: acc.draft_invoices + q.draft_invoices,
     }),
     {
@@ -603,6 +615,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       isp_taxable: 0,
       isp_vat: 0,
       import_vat: 0,
+      foreign_vat: 0,
       draft_invoices: 0,
     },
   );
@@ -734,6 +747,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
       isp_taxable: round2(totals.isp_taxable),
       isp_vat: round2(totals.isp_vat),
       import_vat: round2(totals.import_vat),
+      foreign_vat: round2(totals.foreign_vat),
       result: round2(totals.output_vat - totals.input_vat),
       draft_invoices: totals.draft_invoices,
     },

@@ -224,13 +224,20 @@ const expenseSchema = z.object({
   expense_date: z.string().min(1),
   amount: z.number().min(0),
   tax_id: z.string().optional().nullable(),
+  // Foreign invoices and DUA imports carry their own tax figures; when sent,
+  // they override the derivation from tax_id (see resolveTax).
+  tax_rate: z.number().min(0).max(100).optional(),
+  tax_amount: z.number().min(0).optional(),
+  total: z.number().min(0).optional(),
   currency: z.string().max(3).optional(),
   exchange_rate: z.number().positive().optional(),
   receipt_reference: z.string().max(500).optional().or(z.literal("")),
   attachment_url: z.string().max(2000).url().optional().or(z.literal("")).or(z.null()),
   // VAT treatment of the supplier invoice (see types/expense.ts). Omitted on
   // update keeps the stored value, like receipt_reference.
-  vat_regime: z.enum(["nacional", "intracom", "isp_extracom", "importacion"]).optional(),
+  vat_regime: z
+    .enum(["nacional", "intracom", "isp_extracom", "importacion", "iva_extranjero"])
+    .optional(),
   vendor_tax_id: z.string().max(30).optional().nullable(),
   customer_id: z.string().optional().nullable(),
   is_billable: z.number().min(0).max(1).optional(),

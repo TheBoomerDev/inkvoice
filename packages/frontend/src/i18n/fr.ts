@@ -672,6 +672,7 @@ const fr: TranslationKeys = {
     vat_regime_nacional: "Facture espagnole avec TVA",
     vat_regime_intracom: "Fournisseur UE (autoliquidation, 349 « I »)",
     vat_regime_isp_extracom: "Fournisseur hors UE (autoliquidation, 347 « A »)",
+    vat_regime_iva_extranjero: "Fournisseur étranger facturant sa propre TVA (non déductible sur le 303)",
     vat_regime_importacion: "Importation de marchandises (DUA)",
     vendor_tax_id: "N° de TVA du fournisseur",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

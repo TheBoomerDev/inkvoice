@@ -656,6 +656,7 @@ const tr: TranslationKeys = {
     vat_regime_nacional: "İspanyol faturası (KDV'li)",
     vat_regime_intracom: "AB tedarikçisi (ters sorumluluk, 349 “I”)",
     vat_regime_isp_extracom: "AB dışı tedarikçi (ters sorumluluk, 347 “A”)",
+    vat_regime_iva_extranjero: "Kendi ülkesinin KDV’sini uygulayan yabancı tedarikçi (303’te indirilemez)",
     vat_regime_importacion: "Mal ithali (gümrük, DUA)",
     vendor_tax_id: "Tedarikçi KDV no.",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

@@ -33,14 +33,23 @@ export interface Expense {
  *  - intracom: EU supplier, invoice without IVA → reverse charge (10/11 + 36/37, 349 "I")
  *  - isp_extracom: non-EU supplier of services → reverse charge (12/13 + 28/29, 347 "A")
  *  - importacion: goods imported with a customs declaration (32/33, base from the DUA)
+ *  - iva_extranjero: foreign supplier that charged its own VAT (e.g. NL 21 %, CN 6 %).
+ *    That VAT is a cost: it is neither Spanish input VAT nor reverse charge, so
+ *    it adds to purchases but never to the deductible side of the 303.
  */
-export type ExpenseVatRegime = "nacional" | "intracom" | "isp_extracom" | "importacion";
+export type ExpenseVatRegime =
+  | "nacional"
+  | "intracom"
+  | "isp_extracom"
+  | "importacion"
+  | "iva_extranjero";
 
 export const EXPENSE_VAT_REGIMES: readonly ExpenseVatRegime[] = [
   "nacional",
   "intracom",
   "isp_extracom",
   "importacion",
+  "iva_extranjero",
 ] as const;
 
 export function isExpenseVatRegime(value: unknown): value is ExpenseVatRegime {

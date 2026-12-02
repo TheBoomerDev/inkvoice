@@ -670,6 +670,7 @@ const es: TranslationKeys = {
     vat_regime_nacional: "Factura española con IVA",
     vat_regime_intracom: "Proveedor UE (inversión sujeto pasivo, 349 «I»)",
     vat_regime_isp_extracom: "Proveedor de fuera de la UE (ISP, 347 «A»)",
+    vat_regime_iva_extranjero: "Proveedor extranjero con IVA de su país (no deducible en el 303)",
     vat_regime_importacion: "Importación de mercancía (DUA)",
     vendor_tax_id: "NIF-IVA del proveedor",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

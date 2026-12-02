@@ -431,6 +431,16 @@ export function buildBriefing(model: string, periodValue: string): Briefing | nu
         value: `${imports.length} factura(s) · IVA ${money(importVat)}`,
       });
     }
+    const foreign = expenses.filter((e) => e.vat_regime === "iva_extranjero");
+    if (foreign.length) {
+      const foreignVat = periodQuarter?.foreign_vat ?? report.year_totals.foreign_vat;
+      // Paid to the supplier, never deductible here: it belongs to that
+      // country's refund procedure, so it must not inflate box 28/29.
+      lines.push({
+        label: "IVA extranjero soportado como gasto (no deducible en el 303)",
+        value: `${foreign.length} factura(s) · ${money(foreignVat)}`,
+      });
+    }
   }
   if (model === "130") {
     const profit = Math.max(
