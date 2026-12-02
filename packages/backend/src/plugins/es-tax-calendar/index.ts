@@ -12,11 +12,15 @@ import { registerBackendPlugin } from "../registry";
 import { buildBriefing, buildBriefingZip, GUIDES } from "./briefing";
 import {
   buildReport,
+  clearFiled,
   FORMS,
+  filingKey,
   getConfig,
   isForm,
   isRegime,
+  markFiled,
   REGIMES,
+  readFiledState,
   setFiscalForm,
   setRegime,
 } from "./service";
@@ -114,9 +118,48 @@ routes.get("/briefing", (c) => {
   return c.json(ok(briefing));
 });
 
+// --- reminder / presented marks ---------------------------------------------
+// One small map keyed `modelo:periodo`, kept in the settings KV store so a
+// redeploy never loses it. `reminder` is written by the BoomerDev finance
+// automation when it emails the filing bundle; `filed` means the declaration
+// was actually presented to the AEAT (set from the guide dialog or by hand).
+
+routes.get("/filings", (c) => c.json(ok({ filed: readFiledState() })));
+
+const markSchema = z.object({
+  model: z.string().min(1).max(8),
+  period: z.string().min(4).max(12),
+  status: z.enum(["reminder", "filed"]).default("filed"),
+  note: z.string().max(500).nullable().optional(),
+});
+
+routes.post("/filings", async (c) => {
+  if (!isAdmin(c)) return c.json({ success: false, error: "Forbidden" }, 403);
+  const parsed = markSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ success: false, error: "Invalid filing" }, 400);
+  const key = filingKey(parsed.data.model, parsed.data.period);
+  const record = markFiled(
+    parsed.data.model,
+    parsed.data.period,
+    parsed.data.status,
+    parsed.data.note ?? null,
+  );
+  return c.json(ok({ key, record }));
+});
+
+routes.delete("/filings", (c) => {
+  if (!isAdmin(c)) return c.json({ success: false, error: "Forbidden" }, 403);
+  const model = c.req.query("model");
+  const period = c.req.query("period");
+  if (!model || !period) {
+    return c.json({ success: false, error: "model and period are required" }, 400);
+  }
+  return c.json(ok({ removed: clearFiled(model, period) }));
+});
+
 registerBackendPlugin({
   id: "es-tax-calendar",
-  version: "1.0.0",
+  version: "1.1.0",
   routes,
   // No tables of its own: the only state is the regime setting, kept in the
   // core settings KV store so a re-deploy never loses it.

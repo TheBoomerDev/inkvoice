@@ -3,12 +3,12 @@
 // invoices/expenses that back them. The guide text itself is Spanish (it is
 // about the Spanish agency) and ships inside the ZIP.
 
-import { Download, ExternalLink, HelpCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, Download, ExternalLink, HelpCircle, Loader2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslation } from "@/i18n";
-import { type Briefing, downloadBriefingZip, esTaxApi } from "./api";
+import { type Briefing, downloadBriefingZip, esTaxApi, type FiledRecord } from "./api";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -37,20 +37,50 @@ export default function FilingGuide({
   withDownload?: boolean;
   children?: React.ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [open, setOpen] = useState(false);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [filed, setFiled] = useState<FiledRecord | null>(null);
+  const [savingMark, setSavingMark] = useState(false);
 
   async function openGuide() {
     setOpen(true);
     setBriefing(null);
     setError(null);
     try {
-      setBriefing(await esTaxApi.briefing(model, period));
+      const loaded = await esTaxApi.briefing(model, period);
+      setBriefing(loaded);
+      setFiled(loaded.filing.filed ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function markAsFiled() {
+    setSavingMark(true);
+    setError(null);
+    try {
+      const result = await esTaxApi.markFiled(model, period, "filed");
+      setFiled(result.record);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingMark(false);
+    }
+  }
+
+  async function unmark() {
+    setSavingMark(true);
+    setError(null);
+    try {
+      await esTaxApi.clearFiled(model, period);
+      setFiled(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingMark(false);
     }
   }
 
@@ -203,6 +233,59 @@ export default function FilingGuide({
                         : `${briefing.period.year}-T${briefing.period.quarter}`,
                   })}
                 </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+                {filed?.status === "filed" ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                      {t("es_tax.filed_state_filed", {
+                        date: filed.filed_at
+                          ? new Date(filed.filed_at).toLocaleDateString(language)
+                          : "—",
+                      })}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void unmark()}
+                      disabled={savingMark}
+                      className="gap-1.5"
+                    >
+                      {savingMark ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Undo2 className="h-3.5 w-3.5" />
+                      )}
+                      {t("es_tax.filed_unmark")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => void markAsFiled()}
+                      disabled={savingMark}
+                      className="gap-1.5"
+                    >
+                      {savingMark ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      )}
+                      {t("es_tax.filed_mark")}
+                    </Button>
+                    <span className="text-xs text-muted-foreground">{t("es_tax.filed_hint")}</span>
+                  </>
+                )}
+                {filed?.reminder_at && filed.status !== "filed" && (
+                  <span className="text-xs text-muted-foreground">
+                    {t("es_tax.filed_state_reminder", {
+                      date: new Date(filed.reminder_at).toLocaleDateString(language),
+                    })}
+                  </span>
+                )}
               </div>
             </div>
           )}

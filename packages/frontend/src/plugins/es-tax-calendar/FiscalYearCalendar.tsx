@@ -4,7 +4,7 @@
 // per month, plus January of the next year, because the fourth-quarter and
 // annual deadlines land there.
 
-import { CalendarDays } from "lucide-react";
+import { Bell, CalendarDays, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { EsTaxReport, FilingRow } from "./api";
@@ -134,6 +134,30 @@ export default function FiscalYearCalendar({
                             period={filingPeriod(f, report.year)}
                             compact
                           />
+                          {f.filed?.status === "filed" && (
+                            <span
+                              className="text-emerald-600"
+                              title={t("es_tax.filed_state_filed", {
+                                date: new Date(f.filed.filed_at ?? f.date).toLocaleDateString(
+                                  language,
+                                ),
+                              })}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                          {f.filed?.status === "reminder" && (
+                            <span
+                              className="text-amber-600"
+                              title={t("es_tax.filed_state_reminder", {
+                                date: new Date(f.filed.reminder_at ?? f.date).toLocaleDateString(
+                                  language,
+                                ),
+                              })}
+                            >
+                              <Bell className="h-3.5 w-3.5" />
+                            </span>
+                          )}
                         </span>
                         <span className={cn("block", STATE_TEXT[f.state])}>
                           {t(`es_tax.state_${f.state}`)}

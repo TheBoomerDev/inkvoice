@@ -37,6 +37,83 @@ export function isForm(value: unknown): value is EsTaxForm {
 
 const SETTING_REGIME = "es_tax_regime";
 const SETTING_FORM = "es_tax_form";
+/** Filings marked by a human (or by the automation) as reminded/presented. */
+const SETTING_FILED = "es_tax_filed";
+
+export type FiledStatus = "reminder" | "filed";
+
+/** What we know about one filing: a reminder went out, or it was presented. */
+export interface FiledRecord {
+  status: FiledStatus;
+  /** ISO timestamp of the last reminder email (null when there was none). */
+  reminder_at: string | null;
+  /** ISO timestamp of the "presented to the AEAT" mark (null while pending). */
+  filed_at: string | null;
+  note: string | null;
+}
+
+/** `2026-T3` for a quarter, `2026` for an annual return. */
+export function filingPeriod(periodFrom: string | null, periodTo: string | null): string {
+  if (!periodFrom || !periodTo) return "anual";
+  const wholeYear = periodFrom.endsWith("-01-01") && periodTo.endsWith("-12-31");
+  if (wholeYear) return periodFrom.slice(0, 4);
+  const month = Number(periodFrom.slice(5, 7));
+  return `${periodFrom.slice(0, 4)}-T${Math.floor((month - 1) / 3) + 1}`;
+}
+
+export function filingKey(model: string, period: string): string {
+  return `${model}:${period}`;
+}
+
+export function readFiledState(): Record<string, FiledRecord> {
+  const raw = getSetting(SETTING_FILED);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, FiledRecord>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeFiledState(state: Record<string, FiledRecord>): void {
+  updateSettings({ [SETTING_FILED]: JSON.stringify(state) });
+}
+
+/**
+ * Records that a filing has been reminded (pipeline) or presented (human).
+ * Keeps both timestamps: a reminder does not replace a previous `filed_at`.
+ */
+export function markFiled(
+  model: string,
+  period: string,
+  status: FiledStatus,
+  note: string | null = null,
+  at: string = new Date().toISOString(),
+): FiledRecord {
+  const state = readFiledState();
+  const key = filingKey(model, period);
+  const previous = state[key] ?? { status, reminder_at: null, filed_at: null, note: null };
+  const next: FiledRecord = {
+    status,
+    reminder_at: status === "reminder" ? at : previous.reminder_at,
+    filed_at: status === "filed" ? at : previous.filed_at,
+    note: note ?? previous.note,
+  };
+  state[key] = next;
+  writeFiledState(state);
+  return next;
+}
+
+/** Removes the mark entirely (a filed declaration was wrong, or a false alarm). */
+export function clearFiled(model: string, period: string): boolean {
+  const state = readFiledState();
+  const key = filingKey(model, period);
+  if (!(key in state)) return false;
+  delete state[key];
+  writeFiledState(state);
+  return true;
+}
 
 // Invoice states that represent a real, issued operation. Drafts are excluded
 // (nothing has accrued yet) and voided rows are excluded (they never existed
@@ -210,6 +287,10 @@ export interface FilingRow {
   state: "open" | "due" | "overdue" | "no_activity" | "closed";
   /** Amount to enter, when it is computed from the books; null = informational. */
   amount: number | null;
+  /** `modelo:periodo`, the key used to mark this filing as reminded/presented. */
+  filed_key: string;
+  /** Reminder/presented mark, null while the filing has no state of its own. */
+  filed: FiledRecord | null;
   /** Extra i18n note key, e.g. "estimate". */
   note: string | null;
 }
@@ -498,7 +579,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
   const datedState = (deadline: string): FilingRow["state"] =>
     todayStr <= deadline ? "due" : "overdue";
 
-  const filings: FilingRow[] = [];
+  const filings: Omit<FilingRow, "filed_key" | "filed">[] = [];
   for (const q of quarters) {
     if (!q.deadline || !q.model) continue;
     filings.push({
@@ -578,6 +659,14 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
     a.date < b.date ? -1 : a.date > b.date ? 1 : a.model.localeCompare(b.model),
   );
 
+  // Attach the reminder/presented mark to every dated obligation so the UI and
+  // the reminder automation read one source of truth.
+  const filedState = readFiledState();
+  const filingsWithMarks: FilingRow[] = filings.map((filing) => {
+    const key = filingKey(filing.model, filingPeriod(filing.period_from, filing.period_to));
+    return { ...filing, filed_key: key, filed: filedState[key] ?? null };
+  });
+
   return {
     year,
     today: todayStr,
@@ -586,7 +675,7 @@ export function buildReport(year: number, today: Date = new Date()): EsTaxReport
     company_country: config.company_country,
     notes,
     quarters,
-    filings,
+    filings: filingsWithMarks,
     year_totals: {
       sales_taxable: round2(totals.sales_taxable),
       output_vat: round2(totals.output_vat),

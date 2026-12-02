@@ -56,6 +56,19 @@ export interface FilingRow {
   period_to: string | null;
   state: "open" | "due" | "overdue" | "no_activity" | "closed";
   amount: number | null;
+  /** `modelo:periodo` — the key used to mark this filing. */
+  filed_key: string;
+  /** Reminder/presented mark (null while the filing has no state). */
+  filed: FiledRecord | null;
+  note: string | null;
+}
+
+export type FiledStatus = "reminder" | "filed";
+
+export interface FiledRecord {
+  status: FiledStatus;
+  reminder_at: string | null;
+  filed_at: string | null;
   note: string | null;
 }
 
@@ -146,6 +159,23 @@ export const esTaxApi = {
     pluginFetch<{ data: Briefing }>(`${BASE}/briefing?model=${model}&period=${period}`).then(
       (r) => r.data,
     ),
+  /** Marks a filing as "presented to the AEAT" (or as a reminder that went out). */
+  markFiled: (
+    model: string,
+    period: string,
+    status: FiledStatus = "filed",
+    note: string | null = null,
+  ) =>
+    pluginFetch<{ data: { key: string; record: FiledRecord } }>(`${BASE}/filings`, {
+      method: "POST",
+      body: JSON.stringify({ model, period, status, note }),
+    }).then((r) => r.data),
+  /** Removes the mark (false alarm, or a declaration that has to be redone). */
+  clearFiled: (model: string, period: string) =>
+    pluginFetch<{ data: { removed: boolean } }>(
+      `${BASE}/filings?model=${encodeURIComponent(model)}&period=${encodeURIComponent(period)}`,
+      { method: "DELETE" },
+    ).then((r) => r.data),
 };
 
 /**
