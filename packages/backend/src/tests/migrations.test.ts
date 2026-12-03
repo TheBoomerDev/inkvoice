@@ -300,8 +300,10 @@ describe("schema migration runner", () => {
     ).toThrow();
   });
 
-  test("migrations reach version 36", () => {
-    expect(LATEST_MIGRATION_VERSION).toBe(36);
+  test("migrations reach the latest version", () => {
+    // Bump this together with the new migration: the point is a deliberate
+    // version step, not a hardcoded number that rots.
+    expect(LATEST_MIGRATION_VERSION).toBe(37);
   });
 
   test("version 36 adds attachment_url to an existing expense", () => {
