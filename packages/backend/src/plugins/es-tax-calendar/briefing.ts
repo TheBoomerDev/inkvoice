@@ -440,6 +440,13 @@ export function buildBriefing(model: string, periodValue: string): Briefing | nu
         label: "IVA extranjero soportado como gasto (no deducible en el 303)",
         value: `${foreign.length} factura(s) · ${money(foreignVat)}`,
       });
+      // Modelo 360 recovers VAT charged by another Member State. The minimum is
+      // set by the refunding country (NL: 50 EUR after year end, 400 in-year),
+      // so a small amount is not worth filing — say how far off we are.
+      lines.push({
+        label: "Reclamable con el modelo 360 (UE) hasta el 30/09 del año siguiente — mínimo por país",
+        value: `${money(report.year_totals.foreign_vat)} en el año`,
+      });
     }
   }
   if (model === "130") {
