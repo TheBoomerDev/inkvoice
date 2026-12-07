@@ -73,6 +73,12 @@ function NumberInput({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = sanitize(e.target.value, { allowNegative, integer })
     setDisplayValue(raw)
+    // Commit while typing. Blur used to be the only commit point, so a form
+    // submitted right after typing (Enter, or a click that does not steal
+    // focus) sent the previous value — a typed amount could reach the API as 0.
+    if (raw === "" || raw === "-") return
+    const parsed = parseFloat(raw)
+    if (!Number.isNaN(parsed)) onValueChange(parsed)
   }
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
