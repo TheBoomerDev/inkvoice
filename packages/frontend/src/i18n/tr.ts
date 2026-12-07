@@ -648,6 +648,7 @@ const tr: TranslationKeys = {
     category_new_group: "Yeni kategori",
     category_use: "“{{name}}” kullan",
     category_frequent: "Sık kullanılan",
+    category_usual: "Alışılmış kategoriler",
     category_no_matches: "Eşleşme yok",
     category_none: "Kategori yok",
     amount_info: "Tutar ve Vergi",
@@ -662,7 +663,8 @@ const tr: TranslationKeys = {
     vat_regime_nacional: "İspanyol faturası (KDV'li)",
     vat_regime_intracom: "AB tedarikçisi (ters sorumluluk, 349 “I”)",
     vat_regime_isp_extracom: "AB dışı tedarikçi (ters sorumluluk, 347 “A”)",
-    vat_regime_iva_extranjero: "Kendi ülkesinin KDV’sini uygulayan yabancı tedarikçi (303’te indirilemez)",
+    vat_regime_iva_extranjero:
+      "Kendi ülkesinin KDV’sini uygulayan yabancı tedarikçi (303’te indirilemez)",
     vat_regime_importacion: "Mal ithali (gümrük, DUA)",
     vendor_tax_id: "Tedarikçi KDV no.",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

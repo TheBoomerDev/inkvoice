@@ -53,6 +53,10 @@ export function CategoryCombobox({
     const needle = typed.toLowerCase();
     return options.filter((o) => o.name.toLowerCase().includes(needle));
   }, [options, typed]);
+  // Two groups: what the expenses actually use, then the importer's usual
+  // classifications that nobody has picked yet.
+  const used = matches.filter((o) => (o.count ?? 0) > 0);
+  const unused = matches.filter((o) => !o.count);
   const isExisting = options.some((o) => o.name.toLowerCase() === typed.toLowerCase());
   const canUseTyped = typed.length > 0 && !isExisting && typed !== value;
 
@@ -61,6 +65,23 @@ export function CategoryCombobox({
     setQuery("");
     setOpen(false);
   };
+
+  const renderOption = (option: CategoryOption) => (
+    <CommandItem
+      key={option.name}
+      value={option.name}
+      data-checked={option.name === value}
+      onSelect={() => pick(option.name)}
+    >
+      <Check className={`h-4 w-4 ${option.name === value ? "" : "opacity-0"}`} aria-hidden />
+      <span className="truncate">{option.name}</span>
+      {option.count ? (
+        <span className="ml-auto pl-2 text-xs text-muted-foreground tabular-nums">
+          {option.count}
+        </span>
+      ) : null}
+    </CommandItem>
+  );
 
   return (
     <Popover
@@ -97,27 +118,16 @@ export function CategoryCombobox({
                 </CommandItem>
               </CommandGroup>
             )}
-            <CommandGroup heading={t("expenses.category_frequent")}>
-              {matches.map((option) => (
-                <CommandItem
-                  key={option.name}
-                  value={option.name}
-                  data-checked={option.name === value}
-                  onSelect={() => pick(option.name)}
-                >
-                  <Check
-                    className={`h-4 w-4 ${option.name === value ? "" : "opacity-0"}`}
-                    aria-hidden
-                  />
-                  <span className="truncate">{option.name}</span>
-                  {option.count ? (
-                    <span className="ml-auto pl-2 text-xs text-muted-foreground tabular-nums">
-                      {option.count}
-                    </span>
-                  ) : null}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {used.length > 0 && (
+              <CommandGroup heading={t("expenses.category_frequent")}>
+                {used.map(renderOption)}
+              </CommandGroup>
+            )}
+            {unused.length > 0 && (
+              <CommandGroup heading={t("expenses.category_usual")}>
+                {unused.map(renderOption)}
+              </CommandGroup>
+            )}
             {matches.length === 0 && !canUseTyped && (
               <CommandEmpty>{t("expenses.category_no_matches")}</CommandEmpty>
             )}

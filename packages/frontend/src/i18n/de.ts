@@ -673,6 +673,7 @@ const de: TranslationKeys = {
     category_new_group: "Neue Kategorie",
     category_use: "„{{name}}“ verwenden",
     category_frequent: "Häufig",
+    category_usual: "Übliche Kategorien",
     category_no_matches: "Keine Treffer",
     category_none: "Keine Kategorie",
     amount_info: "Betrag & Steuer",
@@ -687,7 +688,8 @@ const de: TranslationKeys = {
     vat_regime_nacional: "Spanische Rechnung mit USt",
     vat_regime_intracom: "EU-Lieferant (Reverse Charge, 349 „I“)",
     vat_regime_isp_extracom: "Lieferant außerhalb der EU (Reverse Charge, 347 „A“)",
-    vat_regime_iva_extranjero: "Ausländischer Lieferant mit eigener USt. (im 303 nicht abzugsfähig)",
+    vat_regime_iva_extranjero:
+      "Ausländischer Lieferant mit eigener USt. (im 303 nicht abzugsfähig)",
     vat_regime_importacion: "Wareneinfuhr (Zollanmeldung, DUA)",
     vendor_tax_id: "USt-IdNr. des Lieferanten",
     vendor_tax_id_placeholder: "IE6388047V, GB123456789…",

@@ -647,6 +647,7 @@ const en = {
     category_new_group: "New category",
     category_use: "Use “{{name}}”",
     category_frequent: "Frequent",
+    category_usual: "Usual categories",
     category_no_matches: "No matches",
     category_none: "No category",
     amount_info: "Amount & Tax",
